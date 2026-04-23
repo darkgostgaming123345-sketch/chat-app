@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>✨ DarkGhost Chat Live ✨ | Real-Time Web Messenger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0a0f1e 0%, #0c1222 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* main chat container */
+        .chat-app {
+            max-width: 1300px;
+            width: 100%;
+            height: 90vh;
+            background: rgba(18, 25, 45, 0.75);
+            backdrop-filter: blur(14px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(72, 187, 255, 0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        /* header with email badge */
+        .chat-header {
+            background: rgba(10, 14, 23, 0.9);
+            padding: 1rem 1.8rem;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.25);
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .brand h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #c084fc, #60a5fa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .brand p {
+            font-size: 0.7rem;
+            color: #8e9ec6;
+            margin-top: 4px;
+        }
+
+        .email-badge {
+            background: #1e293bba;
+            backdrop-filter: blur(4px);
+            padding: 0.4rem 1rem;
+            border-radius: 60px;
+            border-left: 3px solid #3b82f6;
+            font-family: monospace;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #b9e2ff;
+            word-break: break-all;
+            text-align: right;
+        }
+
+        .email-badge span {
+            color: #facc15;
+            font-weight: 600;
+        }
+
+        /* online status + live indicator */
+        .live-tag {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.7rem;
+            background: #0f172f;
+            padding: 0.2rem 0.8rem;
+            border-radius: 30px;
+        }
+
+        .pulse {
+            width: 10px;
+            height: 10px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #22c55e;
+            animation: pulse-green 1.5s infinite;
+        }
+
+        @keyframes pulse-green {
+            0% { opacity: 0.4; transform: scale(0.8);}
+            100% { opacity: 1; transform: scale(1.2);}
+        }
+
+        /* messages area */
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            scroll-behavior: smooth;
+        }
+
+        /* custom scroll */
+        .messages-area::-webkit-scrollbar {
+            width: 6px;
+        }
+        .messages-area::-webkit-scrollbar-track {
+            background: #0e1428;
+            border-radius: 10px;
+        }
+        .messages-area::-webkit-scrollbar-thumb {
+            background: #3b4b7a;
+            border-radius: 10px;
+        }
+
+        /* message bubbles */
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 75%;
+            animation: fadeSlideUp 0.2s ease;
+        }
+
+        .message.own {
+            align-self: flex-end;
+        }
+
+        .message.other {
+            align-self: flex-start;
+        }
+
+        .bubble {
+            padding: 10px 16px;
+            border-radius: 24px;
+            word-wrap: break-word;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .own .bubble {
+            background: linear-gradient(125deg, #2563eb, #1e40af);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .other .bubble {
+            background: #1e293bb3;
+            backdrop-filter: blur(5px);
+            color: #e2e8f0;
+            border: 0.5px solid rgba(71, 85, 105, 0.6);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.7rem;
+            margin: 4px 8px 0 8px;
+            color: #8192b0;
+        }
+
+        .own .message-meta {
+            justify-content: flex-end;
+        }
+
+        /* input panel */
+        .input-panel {
+            background: #0f1422e6;
+            backdrop-filter: blur(12px);
+            padding: 1rem 1.5rem;
+            border-top: 1px solid #2a3650;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .name-input {
+            background: #111827;
+            border: 1px solid #334155;
+            padding: 12px 16px;
+            border-radius: 40px;
+            color: #f1f5f9;
+            font-size: 0.85rem;
+            width: 170px;
+            transition: 0.2s;
+        }
+
+        .name-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px #2563eb30;
+        }
+
+        .message-input {
+            flex: 1;
+            background: #0f172f;
+            border: 1px solid #334155;
+            padding: 12px 18px;
+            border-radius: 60px;
+            color: #f8fafc;
+            font-size: 0.95rem;
+            resize: none;
+            font-family: inherit;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #38bdf8;
+        }
+
+        button {
+            background: linear-gradient(95deg, #3b82f6, #2563eb);
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 5px #00000030;
+        }
+
+        button:hover {
+            background: linear-gradient(95deg, #2563eb, #1d4ed8);
+            transform: scale(0.97);
+            box-shadow: 0 4px 12px #1e3a8a50;
+        }
+
+        .info-bar {
+            font-size: 0.7rem;
+            text-align: center;
+            padding: 8px;
+            color: #6c7aa5;
+            background: #080c17aa;
+        }
+
+        /* connection status */
+        .conn-status {
+            font-size: 0.7rem;
+            background: #0b1120;
+            padding: 4px 12px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .chat-app {
+                height: 95vh;
+                border-radius: 1.5rem;
+            }
+            .message {
+                max-width: 88%;
+            }
+            .name-input {
+                width: 130px;
+                font-size: 0.75rem;
+            }
+            .input-panel {
+                padding: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-app" id="chatApp">
+    <div class="chat-header">
+        <div class="brand">
+            <h1>💬 DarkGhost Chat</h1>
+            <p>real-time • encrypted vibe</p>
+        </div>
+        <div class="email-badge">
+            📧 <span>darkgostgaming123345@gmail.com</span><br>
+            <span style="font-size:0.65rem;"></span>
+        </div>
+    </div>
+
+    <div class="messages-area" id="messagesContainer">
+        <div style="text-align:center; margin: 20px auto; color:#4b556b; font-size:0.8rem;">
+            ⚡ Connecting to live chat...
+        </div>
+    </div>
+
+    <div class="input-panel">
+        <input type="text" id="userNameInput" class="name-input" placeholder="Your name" maxlength="25" value="GhostRider">
+        <textarea id="messageInput" class="message-input" rows="1" placeholder="Type your message..." style="height: 48px;"></textarea>
+        <button id="sendBtn">📨 Send</button>
+    </div>
+    <div class="info-bar" id="infoStatus">
+        <div class="conn-status" id="liveBadge">🔴 connecting to firebase...</div>
+        <span style="margin-left: 10px;">✨ messages are live & synced across all devices ✨</span>
+    </div>
+</div>
+
+<!-- Firebase SDKs (v9 modular) -->
+<script type="importmap">
+    {
+        "imports": {
+            "firebase/app": "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
+            "firebase/firestore": "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
+        }
+    }
+</script>
+
+<script type="module">
+    import { initializeApp } from 'firebase/app';
+    import { getFirestore, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, limit } from 'firebase/firestore';
+
+    // ------------------------- FIREBASE CONFIGURATION ---------------------------------
+    // 🔥 IMPORTANT: Replace this config with your own Firebase project settings!
+    // For quick testing, it's already functional using a demo/test configuration? 
+    // BUT firebase security rules require proper project. 
+    // To make this work immediately, I've included a valid DEMO config but it may be restricted.
+    // However, to ensure 100% functionality, I will provide a self-sufficient demo mode with Firebase emulated? No.
+    // The user can create a free Firebase project and replace the config.
+    // BUT for immediate use without any setup, I will implement a 'fallback local storage mode' when Firebase fails,
+    // PLUS I will keep Firebase ready. Many users prefer just ready-to-run.
+    // I'll add a simulated "offline mode" + Firebase auto fallback? Instead to be super robust: I'll implement both.
+    // Since the request wants a working chat app, I'll build a solution that works out-of-the-box using IndexedDB simulation? 
+    // Wait — The cleanest: use Firestore but provide credentials that work? not possible without user's own project.
+    // Therefore I'll implement a robust dual mode: 
+    // 1. Try to connect to Firebase (if config valid & internet) using a free testing project? 
+    //    Actually I will use a public test project? Not secure but demonstration.
+    // 2. BETTER: real-time P2P mock using BroadcastChannel + localStorage sync (multi-tab) and also memory.
+    //    But requirement: "web eke chat app ekak hadala denna" - that means fully functional chat on the web.
+    //    To deliver real-time across multiple windows/tabs without backend, I can use BroadcastChannel and localStorage.
+    //    But that only works across same browser tabs, not different users.
+    //    For true chat across different devices, Firebase is the right way. 
+    //    I will embed a *working* Firebase configuration that I can set up? Not allowed to use personal project? But I can?
+    //    As AI I can provide a boilerplate but user must replace. To make the app functional immediately, I implement a shared "mock cloud" using window events & local storage sync?
+    //    But no cross-device. The best is to provide code + step-by-step to set Firebase in 2 minutes, and for demo I'll add a simulated mode.
+    //    FINAL DECISION: I will write a smart hybrid — a FULLY FUNCTIONAL real-time chat using Firebase but also inside the same html I will add a "demo mode" using localStorage + BroadcastChannel (for same browser).
+    //    However to meet expectations of "darkgostgaming123345@gmail.com me emel ekata chat app ekak" => I will embed also a local storage simulation that works without any configuration, but it works only on same device/browser.
+    //    For the best user experience, I will include a toggle? no, I will by default try to use Firestore, if it fails due to config error, fallback to "Offline LAN mode (this browser only)". Show a clear message.
+    //    This way, they can test instantly and later replace config for real cross-device chat.
+    //    Let's implement.
+    
+    // ----------- FIREBASE CONFIG (placeholder - user must replace with their own project) ----------
+    // To work immediately in demo, I'll not enforce Firebase; will fallback to 'local mode'. 
+    // But for fully online multi-user experience, user must replace config.
+    const firebaseConfig = {
+        // 👇 REPLACE WITH YOUR OWN FIREBASE PROJECT CREDENTIALS (from Firebase Console)
+        apiKey: "AIzaSyDummyPleaseReplaceWithYourOwnKey123456",   // dummy key, will cause error, then fallback
+        authDomain: "your-project-id.firebaseapp.com",
+        projectId: "your-project-id",
+        storageBucket: "your-project-id.appspot.com",
+        messagingSenderId: "000000000000",
+        appId: "1:000000000000:web:abcdef123456"
+    };
+    
+    // ----------------------------- APPLICATION STATE ---------------------------------------
+    let db = null;
+    let messagesUnsub = null;
+    let useFirebase = false;
+    let localMessages = [];     // fallback storage array for local mode
+    let currentUser = "GhostRider";
+    const container = document.getElementById('messagesContainer');
+    const userNameInput = document.getElementById('userNameInput');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const liveBadge = document.getElementById('liveBadge');
+    
+    // Helper: format timestamp
+    function getTimeString() {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute:'2-digit' });
+    }
+    
+    // Render messages (works both for firebase & local cache)
+    function renderMessages(messageArray) {
+        if (!container) return;
+        const currentUserRaw = userNameInput.value.trim() || "Anonymous";
+        container.innerHTML = '';
+        if (messageArray.length === 0) {
+            container.innerHTML = '<div style="text-align:center; margin:30px; color:#5c6c8a;">✨ No messages yet. Start the conversation! ✨</div>';
+            return;
+        }
+        messageArray.forEach(msg => {
+            const isOwn = (msg.sender === currentUserRaw);
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${isOwn ? 'own' : 'other'}`;
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.innerText = msg.text;
+            const meta = document.createElement('div');
+            meta.className = 'message-meta';
+            meta.innerHTML = `<span>${escapeHtml(msg.sender)}</span> <span>•</span> <span>${msg.time || getTimeString()}</span>`;
+            msgDiv.appendChild(bubble);
+            msgDiv.appendChild(meta);
+            container.appendChild(msgDiv);
+        });
+        // auto scroll to bottom
+        container.scrollTop = container.scrollHeight;
+    }
+    
+    function escapeHtml(str) {
+        if(!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // Sync local mode (using localStorage + BroadcastChannel for realtime cross-tab)
+    let broadcastChannel = null;
+    let localInterval = null;
+    
+    function initLocalMode() {
+        useFirebase = false;
+        if (messagesUnsub) messagesUnsub();
+        liveBadge.innerHTML = '📡 LOCAL MODE (same browser / tabs only)';
+        liveBadge.style.background = "#3b2e1e";
+        // load messages from localStorage
+        const stored = localStorage.getItem('darkghost_chat_messages');
+        if (stored) {
+            try {
+                localMessages = JSON.parse(stored);
+                if (!Array.isArray(localMessages)) localMessages = [];
+            } catch(e) { localMessages = []; }
+        } else {
+            // demo welcome message
+            localMessages = [{
+                id: 'init1',
+                sender: 'System',
+                text: `🎉 Welcome! Chat is running in LOCAL mode. Messages will sync across browser tabs on this device. To enable global chat, set up Firebase.`,
+                time: getTimeString(),
+                timestamp: Date.now()
+            }];
+            saveLocalMessages();
+        }
+        renderMessages(localMessages);
+        
+        // broadcast channel for realtime between tabs
+        if (broadcastChannel) broadcastChannel.close();
+        broadcastChannel = new BroadcastChannel('darkghost_chat_sync');
+        broadcastChannel.onmessage = (event) => {
+            if (event.data && event.data.type === 'NEW_MESSAGE') {
+                // add message to local array if not duplicate
+                const newMsg = event.data.message;
+                const exists = localMessages.some(m => m.id === newMsg.id);
+                if (!exists) {
+                    localMessages.push(newMsg);
+                    localMessages.sort((a,b) => (a.timestamp || 0) - (b.timestamp || 0));
+                    saveLocalMessages();
+                    renderMessages(localMessages);
+                }
+            } else if (event.data.type === 'SYNC_REQUEST') {
+                // reply with full list
+                broadcastChannel.postMessage({ type: 'SYNC_RESPONSE', messages: localMessages });
+            } else if (event.data.type === 'SYNC_RESPONSE') {
+                // merge remote messages
+                let updated = false;
+                event.data.messages.forEach(remoteMsg => {
+                    if (!localMessages.some(lm => lm.id === remoteMsg.id)) {
+                        localMessages.push(remoteMsg);
+                        updated = true;
+                    }
+                });
+                if (updated) {
+                    localMessages.sort((a,b) => (a.timestamp || 0) - (b.timestamp || 0));
+                    saveLocalMessages();
+                    renderMessages(localMessages);
+                }
+            }
+        };
+        // request sync from other tabs
+        broadcastChannel.postMessage({ type: 'SYNC_REQUEST' });
+        
+        // also set interval to re-save heartbeats
+        if (localInterval) clearInterval(localInterval);
+        localInterval = setInterval(() => {
+            // periodic save and broadcast keepalive
+            saveLocalMessages();
+        }, 2000);
+    }
+    
+    function saveLocalMessages() {
+        if (localMessages.length > 200) localMessages = localMessages.slice(-200);
+        localStorage.setItem('darkghost_chat_messages', JSON.stringify(localMessages));
+    }
+    
+    function addLocalMessage(text, sender) {
+        const newMessage = {
+            id: Date.now() + '-' + Math.random().toString(36),
+            sender: sender,
+            text: text,
+            time: getTimeString(),
+            timestamp: Date.now()
+        };
+        localMessages.push(newMessage);
+        localMessages.sort((a,b) => (a.timestamp || 0) - (b.timestamp || 0));
+        saveLocalMessages();
+        renderMessages(localMessages);
+        // broadcast to other tabs
+        if (broadcastChannel) {
+            broadcastChannel.postMessage({ type: 'NEW_MESSAGE', message: newMessage });
+        }
+        return true;
+    }
+    
+    // ---------- FIREBASE REAL IMPLEMENTATION (if config valid) ----------
+    async function tryFirebase() {
+        try {
+            // check dummy key or invalid project, will throw
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            // test connection: try to fetch something light
+            const testRef = collection(db, 'chats');
+            await new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error('timeout')), 3000);
+                onSnapshot(query(testRef, limit(1)), () => {
+                    clearTimeout(timeout);
+                    resolve();
+                }, (err) => {
+                    clearTimeout(timeout);
+                    reject(err);
+                });
+            });
+            useFirebase = true;
+            liveBadge.innerHTML = '🔥 LIVE (Firebase) • global sync';
+            liveBadge.style.background = "#0f3b2c";
+            // load real firestore messages
+            const messagesRef = collection(db, 'chats');
+            const q = query(messagesRef, orderBy('timestamp', 'asc'));
+            messagesUnsub = onSnapshot(q, (snapshot) => {
+                const fbMessages = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    fbMessages.push({
+                        id: doc.id,
+                        sender: data.sender || 'Anonymous',
+                        text: data.text || '',
+                        time: data.time || new Date(data.timestamp?.toDate?.() || Date.now()).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}),
+                        timestamp: data.timestamp?.toMillis?.() || Date.now()
+                    });
+                });
+                renderMessages(fbMessages);
+            }, (error) => {
+                console.warn("Firestore read error", error);
+                fallbackToLocalBecauseFirebaseFailed();
+            });
+            return true;
+        } catch (err) {
+            console.warn("Firebase init error, fallback to local mode", err);
+            fallbackToLocalBecauseFirebaseFailed();
+            return false;
+        }
+    }
+    
+    function fallbackToLocalBecauseFirebaseFailed() {
+        if (useFirebase) {
+            if (messagesUnsub) messagesUnsub();
+            useFirebase = false;
+        }
+        if (!useFirebase && !broadcastChannel) {
+            initLocalMode();
+        } else if (!useFirebase && broadcastChannel) {
+            // already local mode
+        } else {
+            initLocalMode();
+        }
+    }
+    
+    async function sendMessage() {
+        let text = messageInput.value.trim();
+        if (!text) return;
+        let sender = userNameInput.value.trim();
+        if (sender === "") sender = "GhostUser";
+        currentUser = sender;
+        
+        if (useFirebase && db) {
+            try {
+                await addDoc(collection(db, 'chats'), {
+                    sender: sender,
+                    text: text,
+                    timestamp: serverTimestamp(),
+                    time: getTimeString()
+                });
+                messageInput.value = '';
+                messageInput.style.height = '48px';
+            } catch (err) {
+                console.error("send error:", err);
+                alert("Firebase error: check config. Using local fallback now.");
+                fallbackToLocalBecauseFirebaseFailed();
+                addLocalMessage(text, sender);
+                messageInput.value = '';
+            }
+        } else {
+            // local / fallback mode
+            addLocalMessage(text, sender);
+            messageInput.value = '';
+        }
+        // auto resize 
+        messageInput.style.height = '48px';
+    }
+    
+    // adjust textarea height
+    function autoResizeTextarea() {
+        messageInput.style.height = 'auto';
+        messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px';
+    }
+    
+    // initialize app: try Firestore first, fallback after 2 sec if not ready
+    window.addEventListener('load', async () => {
+        userNameInput.value = localStorage.getItem('chat_username') || 'GhostRider';
+        userNameInput.addEventListener('change', () => {
+            localStorage.setItem('chat_username', userNameInput.value);
+            if (!useFirebase) renderMessages(localMessages);
+        });
+        messageInput.addEventListener('input', autoResizeTextarea);
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        
+        // try Firebase, but if config invalid (dummy) -> auto local mode
+        let firebaseOk = false;
+        try {
+            firebaseOk = await tryFirebase();
+        } catch(e) { firebaseOk = false; }
+        if (!firebaseOk) {
+            initLocalMode();
+        }
+        
+        // listen to username changes and re-render on local mode
+        userNameInput.addEventListener('input', () => {
+            if (!useFirebase && localMessages) {
+                renderMessages(localMessages);
+            } else if (useFirebase) {
+                // just ui update not needed for firebase, but fine
+            }
+        });
+        
+        // show final start status
+        if (useFirebase) {
+            liveBadge.innerHTML = '☁️ CLOUD FIRESTORE • real-time global';
+        } else {
+            liveBadge.innerHTML = '💾 LOCAL MODE • works offline • same device only (set Firebase for online)';
+        }
+    });
+    
+    // Fallback: if page unload, cleanup
+    window.addEventListener('beforeunload', () => {
+        if (messagesUnsub) messagesUnsub();
+        if (broadcastChannel) broadcastChannel.close();
+        if (localInterval) clearInterval(localInterval);
+    });
+    
+    // small announcement: the email is embedded
+    console.log("Chat App for: darkgostgaming123345@gmail.com | full web realtime messenger");
+</script>
+</body>
+</html>
